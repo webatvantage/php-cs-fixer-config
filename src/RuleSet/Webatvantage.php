@@ -84,6 +84,7 @@ final class Webatvantage
 				'multiline_promoted_properties' => [ // Promoted properties must be on separate lines.
 					'minimum_number_of_parameters' => 3, // Minimum number of parameters in the constructor to fix.
 				],
+				'no_trailing_comma_in_singleline' => true, // Single-line arguments, parameters, arrays and destructuring must not have a trailing comma.
 				'single_line_empty_body' => true, // The empty body of class, interface, trait, enum or function must be abbreviated as {} and placed on the same line as the previous symbol, separated by a single space.
 				'type_declaration_spaces' => [ // Ensure a single space between a variable and its type declaration in function arguments and properties.
 					'elements' => [
