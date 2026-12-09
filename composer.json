@@ -27,7 +27,7 @@
     "phpunit/phpunit": "^9.6 || ^10.5 || ^11.5"
   },
   "scripts": {
-    "format": "vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.php",
+    "format": "vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.php --allow-unsupported-php-version=yes",
     "test": "vendor/bin/phpunit"
   },
   "config": {
