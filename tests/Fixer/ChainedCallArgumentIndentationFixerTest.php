@@ -248,6 +248,33 @@ final class ChainedCallArgumentIndentationFixerTest extends TestCase
 				PHP,
 		];
 
+		yield 'arguments of a realigned chain call move along with it' => [
+			<<<'PHP'
+				<?php
+				return $this->build(
+						1,
+					)
+					->when(
+						$condition,
+						fn ($query) => $query->limit(5),
+					)
+					->first();
+
+				PHP,
+			<<<'PHP'
+				<?php
+				return $this->build(
+						1,
+					)
+							->when(
+								$condition,
+								fn ($query) => $query->limit(5),
+							)
+							->first();
+
+				PHP,
+		];
+
 		yield 'chain continuing on the closing parenthesis line' => [
 			<<<'PHP'
 				<?php
