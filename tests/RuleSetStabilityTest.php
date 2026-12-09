@@ -158,10 +158,10 @@ final class RuleSetStabilityTest extends TestCase
 					{
 						Printer::write(
 							$this->blocks(
-									fragments: [
+									[
 										'#main' => 'main.tpl',
 									],
-									bindings: [
+									[
 										'.total' => $list->count(),
 									])
 									->hide('#extra')
