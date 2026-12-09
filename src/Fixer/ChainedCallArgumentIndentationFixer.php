@@ -80,7 +80,13 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 				continue;
 			}
 
-			$this->reindent($tokens, $index, $closeIndex, $anchorIndent . $this->whitespacesConfig->getIndent());
+			$chainIndent = $anchorIndent . $this->whitespacesConfig->getIndent();
+
+			// The chain's own indentation is set from the anchor rather than read off the file.
+			// Nothing upstream normalises a `->` line nested inside an argument list, so trusting what
+			// is there would let each run build on the last one and drift a level deeper every time.
+			$this->alignChain($tokens, $closeIndex, $chainIndent);
+			$this->reindentArguments($tokens, $index, $closeIndex, $anchorIndent, $chainIndent);
 			$this->hugLastArgument($tokens, $closeIndex);
 		}
 	}
@@ -95,45 +101,15 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 	 */
 	private function hugLastArgument(Tokens $tokens, int $closeIndex): void
 	{
-		$lastIndex = $tokens->getPrevMeaningfulToken($closeIndex);
+		$huggable = $this->huggableLastArgument($tokens, $closeIndex);
 
-		if (null === $lastIndex)
+		if (null === $huggable)
 		{
 			return;
 		}
 
-		$commaIndex = null;
-
-		if ($tokens[$lastIndex]->equals(','))
-		{
-			$commaIndex = $lastIndex;
-			$lastIndex = $tokens->getPrevMeaningfulToken($commaIndex);
-		}
-
-		if (null === $lastIndex)
-		{
-			return;
-		}
-
-		// A short array's bracket is a custom token rather than a plain `]`.
-		$closesBlock = $tokens[$lastIndex]->equalsAny([')', '}'])
-			|| $tokens[$lastIndex]->isGivenKind(CT::T_ARRAY_SQUARE_BRACE_CLOSE);
-
-		if (!$closesBlock)
-		{
-			return;
-		}
-
-		// The bracket has to close on its own line. One that trails its own content is already
-		// hugging whatever came before it, and the parenthesis belongs on the next line.
-		$indent = $tokens[$lastIndex - 1]->isWhitespace()
-			? $this->indentAfterLastNewLine($tokens[$lastIndex - 1]->getContent())
-			: null;
-
-		if (null === $indent)
-		{
-			return;
-		}
+		list($lastIndex, $commaIndex) = $huggable;
+		$indent = $this->closingLineIndent($tokens, $lastIndex);
 
 		for ($index = $closeIndex - 1; $index > $lastIndex; $index--)
 		{
@@ -149,12 +125,73 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 	}
 
 	/**
+	 * The last argument's closing bracket and the trailing comma after it, when the closing
+	 * parenthesis sits on a line of its own and can be pulled up onto that bracket.
+	 *
+	 * @return null|array{int, null|int}
+	 */
+	private function huggableLastArgument(Tokens $tokens, int $closeIndex): ?array
+	{
+		if (!$tokens[$closeIndex - 1]->isWhitespace() || null === $this->indentAfterLastNewLine($tokens[$closeIndex - 1]->getContent()))
+		{
+			return null;
+		}
+
+		$lastIndex = $tokens->getPrevMeaningfulToken($closeIndex);
+
+		if (null === $lastIndex)
+		{
+			return null;
+		}
+
+		$commaIndex = null;
+
+		if ($tokens[$lastIndex]->equals(','))
+		{
+			$commaIndex = $lastIndex;
+			$lastIndex = $tokens->getPrevMeaningfulToken($commaIndex);
+		}
+
+		if (null === $lastIndex || !$this->closesBlock($tokens[$lastIndex]))
+		{
+			return null;
+		}
+
+		// The bracket has to close on its own line. One that trails its own content is already
+		// hugging whatever came before it, and the parenthesis belongs on the next line.
+		if (null === $this->closingLineIndent($tokens, $lastIndex))
+		{
+			return null;
+		}
+
+		return [$lastIndex, $commaIndex];
+	}
+
+	/**
+	 * The indentation of the line a closing bracket sits on, or null when it trails other content.
+	 */
+	private function closingLineIndent(Tokens $tokens, int $bracketIndex): ?string
+	{
+		return $tokens[$bracketIndex - 1]->isWhitespace()
+			? $this->indentAfterLastNewLine($tokens[$bracketIndex - 1]->getContent())
+			: null;
+	}
+
+	private function closesBlock(Token $token): bool
+	{
+		// A short array's bracket is a custom token rather than a plain `]`.
+		return $token->equalsAny([')', '}']) || $token->isGivenKind(CT::T_ARRAY_SQUARE_BRACE_CLOSE);
+	}
+
+	/**
 	 * Put every `->` continuation line of the chain following a call at the same indentation.
 	 * Scanning stops at the first token that cannot be part of the chain, so a line break that
 	 * leads somewhere else leaves the rest of the statement alone.
 	 */
 	private function alignChain(Tokens $tokens, int $closeIndex, string $indent): void
 	{
+		$lineIndent = null;
+
 		for ($index = $closeIndex + 1, $count = $tokens->count(); $index < $count; $index++)
 		{
 			$token = $tokens[$index];
@@ -173,16 +210,23 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 					return;
 				}
 
+				$lineIndent = $this->indentAfterLastNewLine($token->getContent());
 				$this->setIndent($tokens, $index, $indent);
 
 				continue;
 			}
 
-			// Step over a call's arguments or an index in one go; their contents are indented
-			// relative to the chain line they hang off, which this has already settled.
+			// A call's arguments are indented relative to the chain line they hang off, so they
+			// move along with it rather than being left at the line's old indentation.
 			if ($token->equals('('))
 			{
+				$openIndex = $index;
 				$index = $tokens->findBlockEnd(Tokens::BLOCK_TYPE_PARENTHESIS_BRACE, $index);
+
+				if (null !== $lineIndent)
+				{
+					$this->shiftLines($tokens, $openIndex, $index, $lineIndent, $indent);
+				}
 
 				continue;
 			}
@@ -271,29 +315,55 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 		return '';
 	}
 
-	private function reindent(Tokens $tokens, int $openIndex, int $closeIndex, string $targetIndent): void
+	/**
+	 * Line the closing parenthesis up with the chain and indent the arguments one level past it.
+	 *
+	 * A parenthesis that is pulled up onto the last argument has no line of its own to line up,
+	 * so there the arguments stay one level past the anchor and the call closes at the chain's
+	 * indentation.
+	 */
+	private function reindentArguments(Tokens $tokens, int $openIndex, int $closeIndex, string $anchorIndent, string $chainIndent): void
 	{
-		// The chain's own indentation is set from the same anchor rather than read off the file.
-		// Nothing upstream normalises a `->` line nested inside an argument list, so trusting what
-		// is there would let each run build on the last one and drift a level deeper every time.
-		// This holds for a call closing on its own line as much as for one like `make()`.
-		$this->alignChain($tokens, $closeIndex, $targetIndent);
-
 		$closeWhitespace = $tokens[$closeIndex - 1];
 
-		if (!$closeWhitespace->isWhitespace())
+		if ($closeWhitespace->isWhitespace())
+		{
+			$currentIndent = $this->indentAfterLastNewLine($closeWhitespace->getContent());
+
+			// The closing parenthesis has to sit on its own line for there to be anything to re-indent.
+			if (null === $currentIndent)
+			{
+				return;
+			}
+
+			$targetIndent = null === $this->huggableLastArgument($tokens, $closeIndex) ? $chainIndent : $anchorIndent;
+			$this->shiftLines($tokens, $openIndex, $closeIndex, $currentIndent, $targetIndent);
+
+			return;
+		}
+
+		// An argument list that already ends `])` is measured by the line its bracket closes on.
+		// Only when the arguments start on a line of their own: in `render('page', [` the bracket
+		// closes at the anchor's level and is already where it belongs.
+		if (!$this->closesBlock($tokens[$closeIndex - 1]) || null === $this->indentAfterLastNewLine($tokens[$openIndex + 1]->getContent()))
 		{
 			return;
 		}
 
-		$currentIndent = $this->indentAfterLastNewLine($closeWhitespace->getContent());
+		$bracketIndent = $this->closingLineIndent($tokens, $closeIndex - 1);
 
-		// The closing parenthesis has to sit on its own line for there to be anything to re-indent.
-		if (null === $currentIndent)
+		if (null !== $bracketIndent)
 		{
-			return;
+			$this->shiftLines($tokens, $openIndex, $closeIndex, $bracketIndent, $chainIndent);
 		}
+	}
 
+	/**
+	 * Move every line between the parentheses from one indentation to another, keeping each line's
+	 * depth relative to the others.
+	 */
+	private function shiftLines(Tokens $tokens, int $openIndex, int $closeIndex, string $currentIndent, string $targetIndent): void
+	{
 		$lineIndexes = [];
 		$heredocRanges = [];
 		$heredocStart = null;

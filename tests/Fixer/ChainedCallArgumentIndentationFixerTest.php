@@ -309,11 +309,11 @@ final class ChainedCallArgumentIndentationFixerTest extends TestCase
 			<<<'PHP'
 				<?php
 				return $this->build(
-						[
-							'a' => 1,
-						])
-						->show('#x')
-						->done();
+					[
+						'a' => 1,
+					])
+					->show('#x')
+					->done();
 
 				PHP,
 			<<<'PHP'
@@ -325,6 +325,46 @@ final class ChainedCallArgumentIndentationFixerTest extends TestCase
 				)
 					->show('#x')
 					->done();
+
+				PHP,
+		];
+
+		yield 'hugged call with its arguments a level too deep' => [
+			<<<'PHP'
+				<?php
+				return $this->build(
+					[
+						'a' => 1,
+					])
+					->show('#x');
+
+				PHP,
+			<<<'PHP'
+				<?php
+				return $this->build(
+						[
+							'a' => 1,
+						])
+						->show('#x');
+
+				PHP,
+		];
+
+		yield 'hugged call whose arguments start on the call line keeps them there' => [
+			<<<'PHP'
+				<?php
+				return $this->render('page.tpl', [
+					'a' => 1,
+				])
+					->show('#x');
+
+				PHP,
+			<<<'PHP'
+				<?php
+				return $this->render('page.tpl', [
+					'a' => 1,
+				])
+					->show('#x');
 
 				PHP,
 		];

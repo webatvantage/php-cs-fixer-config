@@ -124,6 +124,74 @@ final class RuleSetStabilityTest extends TestCase
 
 				PHP,
 		];
+
+		yield 'chain call with multi-line arguments inside a chain head' => [
+			<<<'PHP'
+				<?php
+
+				final class C
+				{
+					public function h($request)
+					{
+						Printer::write(
+							Result::failure($request->message())
+							->errors($request->fields())
+							->when(
+								$request->hasMissingValues(),
+								fn (Result $result) => $result
+								->retry('/form'),
+							),
+						);
+					}
+				}
+
+				PHP,
+		];
+
+		yield 'hugged call with its arguments a level too deep' => [
+			<<<'PHP'
+				<?php
+
+				final class C
+				{
+					public function h($list)
+					{
+						Printer::write(
+							$this->blocks(
+									fragments: [
+										'#main' => 'main.tpl',
+									],
+									bindings: [
+										'.total' => $list->count(),
+									])
+									->hide('#extra')
+									->setMessage(
+									'Saved',
+								),
+						);
+					}
+				}
+
+				PHP,
+		];
+
+		yield 'hugged call whose arguments start on its own line' => [
+			<<<'PHP'
+				<?php
+
+				final class C
+				{
+					public function h()
+					{
+						return $this->render('page.tpl', [
+							'a' => 1,
+						])
+							->withTarget('#panel');
+					}
+				}
+
+				PHP,
+		];
 	}
 
 	/**
