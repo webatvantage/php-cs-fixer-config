@@ -2,6 +2,7 @@
 
 namespace Webatvantage\PhpCsFixer\Config\Tests\RuleSet;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Webatvantage\PhpCsFixer\Config\RuleSet\Webatvantage;
 
@@ -16,6 +17,7 @@ final class WebatvantageTest extends TestCase
 	 *
 	 * @param int|null $targetPhpVersion null exercises the default argument.
 	 */
+	#[DataProvider('provideParameterTrailingCommaCases')]
 	public function testParameterTrailingCommaIsGatedOnTargetPhpVersion(?int $targetPhpVersion, bool $expected): void
 	{
 		$ruleSet = $targetPhpVersion === null ? Webatvantage::make() : Webatvantage::make($targetPhpVersion);
@@ -52,6 +54,7 @@ final class WebatvantageTest extends TestCase
 	 *
 	 * @dataProvider provideAlwaysOnCases
 	 */
+	#[DataProvider('provideAlwaysOnCases')]
 	public function testNonParameterTrailingCommasAreAlwaysEnforced(?int $targetPhpVersion): void
 	{
 		$ruleSet = $targetPhpVersion === null ? Webatvantage::make() : Webatvantage::make($targetPhpVersion);

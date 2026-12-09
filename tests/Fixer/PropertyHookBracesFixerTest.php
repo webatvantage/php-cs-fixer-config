@@ -3,6 +3,8 @@
 namespace Webatvantage\PhpCsFixer\Config\Tests\Fixer;
 
 use PhpCsFixer\Tokenizer\Tokens;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use Webatvantage\PhpCsFixer\Config\Fixer\PropertyHookBracesFixer;
 
@@ -13,6 +15,8 @@ final class PropertyHookBracesFixerTest extends TestCase
 	 *
 	 * @dataProvider provideFixCases
 	 */
+	#[RequiresPhp('>= 8.4')]
+	#[DataProvider('provideFixCases')]
 	public function testFix(string $expected, string $input): void
 	{
 		$fixer = new PropertyHookBracesFixer();

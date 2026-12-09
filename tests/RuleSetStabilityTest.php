@@ -6,6 +6,7 @@ use PhpCsFixer\FixerFactory;
 use PhpCsFixer\RuleSet\RuleSet as PhpCsFixerRuleSet;
 use PhpCsFixer\Tokenizer\Tokens;
 use PhpCsFixer\WhitespacesFixerConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Webatvantage\PhpCsFixer\Config\Config;
 
@@ -23,6 +24,7 @@ final class RuleSetStabilityTest extends TestCase
 	 *
 	 * @dataProvider provideStabilityCases
 	 */
+	#[DataProvider('provideStabilityCases')]
 	public function testFormattingIsStable(string $code): void
 	{
 		$once = self::format($code);

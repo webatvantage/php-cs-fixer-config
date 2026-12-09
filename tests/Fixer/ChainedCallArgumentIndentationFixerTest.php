@@ -4,6 +4,7 @@ namespace Webatvantage\PhpCsFixer\Config\Tests\Fixer;
 
 use PhpCsFixer\Tokenizer\Tokens;
 use PhpCsFixer\WhitespacesFixerConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Webatvantage\PhpCsFixer\Config\Fixer\ChainedCallArgumentIndentationFixer;
 
@@ -12,6 +13,7 @@ final class ChainedCallArgumentIndentationFixerTest extends TestCase
 	/**
 	 * @dataProvider provideFixCases
 	 */
+	#[DataProvider('provideFixCases')]
 	public function testFix(string $expected, string $input): void
 	{
 		self::assertSame($expected, self::fix($input));
@@ -24,6 +26,7 @@ final class ChainedCallArgumentIndentationFixerTest extends TestCase
 	 *
 	 * @dataProvider provideFixCases
 	 */
+	#[DataProvider('provideFixCases')]
 	public function testFixIsIdempotent(string $expected, string $input): void
 	{
 		self::assertSame($expected, self::fix(self::fix($input)));
@@ -36,6 +39,7 @@ final class ChainedCallArgumentIndentationFixerTest extends TestCase
 	 *
 	 * @dataProvider provideHeredocCases
 	 */
+	#[DataProvider('provideHeredocCases')]
 	public function testHeredocValuesSurviveReindentation(string $code): void
 	{
 		$fixed = self::fix($code);
