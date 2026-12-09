@@ -103,6 +103,27 @@ final class RuleSetStabilityTest extends TestCase
 
 				PHP,
 		];
+
+		yield 'chain on an empty call inside a chain head' => [
+			<<<'PHP'
+				<?php
+
+				final class C
+				{
+					public function h()
+					{
+						return $this->configure(
+							Manager::default()
+								->setRequired(B::class)
+								->getProvider(C::class),
+						)
+							->addFilter('x')
+							->getData();
+					}
+				}
+
+				PHP,
+		];
 	}
 
 	/**

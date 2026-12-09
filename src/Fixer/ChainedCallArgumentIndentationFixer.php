@@ -273,6 +273,12 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 
 	private function reindent(Tokens $tokens, int $openIndex, int $closeIndex, string $targetIndent): void
 	{
+		// The chain's own indentation is set from the same anchor rather than read off the file.
+		// Nothing upstream normalises a `->` line nested inside an argument list, so trusting what
+		// is there would let each run build on the last one and drift a level deeper every time.
+		// This holds for a call closing on its own line as much as for one like `make()`.
+		$this->alignChain($tokens, $closeIndex, $targetIndent);
+
 		$closeWhitespace = $tokens[$closeIndex - 1];
 
 		if (!$closeWhitespace->isWhitespace())
@@ -343,11 +349,6 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 
 			$lineIndexes[] = $index;
 		}
-
-		// The chain's own indentation is set from the same anchor rather than read off the file.
-		// Nothing upstream normalises a `->` line nested inside an argument list, so trusting what
-		// is there would let each run build on the last one and drift a level deeper every time.
-		$this->alignChain($tokens, $closeIndex, $targetIndent);
 
 		if ($currentIndent === $targetIndent)
 		{
