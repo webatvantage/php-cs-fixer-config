@@ -101,7 +101,7 @@ final class Webatvantage
 				],
 
 				'Webatvantage/property_hook_braces' => true, // Keep PHP 8.4 property hook braces on the signature line — works around braces_position mangling them (PHP-CS-Fixer #9657).
-				'Webatvantage/chained_call_argument_indentation' => true, // A multi-line argument list whose closing parenthesis is followed by a chained `->` lines that parenthesis up with the chain, instead of leaving it a level below as PSR-12 does.
+				'Webatvantage/chained_call_argument_indentation' => true, // When a multi-line call's closing parenthesis is followed by a chained `->` line, line the parenthesis up with the chain instead of leaving it a level below as PSR-12 does, and pull it up onto a last argument that ends in a block.
 			],
 			[
 				new PropertyHookBracesFixer(),
