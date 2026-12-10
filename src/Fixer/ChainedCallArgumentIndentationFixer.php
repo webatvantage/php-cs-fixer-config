@@ -336,16 +336,25 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 				return;
 			}
 
-			$targetIndent = null === $this->huggableLastArgument($tokens, $closeIndex) ? $chainIndent : $anchorIndent;
-			$this->shiftLines($tokens, $openIndex, $closeIndex, $currentIndent, $targetIndent);
+			$huggable = $this->huggableLastArgument($tokens, $closeIndex);
+
+			if (null === $huggable)
+			{
+				$this->shiftLines($tokens, $openIndex, $closeIndex, $currentIndent, $chainIndent);
+
+				return;
+			}
+
+			// The parenthesis is about to be pulled up onto the last argument, so that argument's
+			// closing bracket is the line that has to land in place.
+			$lastIndex = $huggable[0];
+			$this->shiftLines($tokens, $openIndex, $closeIndex, (string) $this->closingLineIndent($tokens, $lastIndex), $this->huggedBracketIndent($tokens, $openIndex, $lastIndex, $anchorIndent, $chainIndent));
 
 			return;
 		}
 
 		// An argument list that already ends `])` is measured by the line its bracket closes on.
-		// Only when the arguments start on a line of their own: in `render('page', [` the bracket
-		// closes at the anchor's level and is already where it belongs.
-		if (!$this->closesBlock($tokens[$closeIndex - 1]) || null === $this->indentAfterLastNewLine($tokens[$openIndex + 1]->getContent()))
+		if (!$this->closesBlock($tokens[$closeIndex - 1]))
 		{
 			return;
 		}
@@ -354,8 +363,30 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 
 		if (null !== $bracketIndent)
 		{
-			$this->shiftLines($tokens, $openIndex, $closeIndex, $bracketIndent, $chainIndent);
+			$this->shiftLines($tokens, $openIndex, $closeIndex, $bracketIndent, $this->huggedBracketIndent($tokens, $openIndex, $closeIndex - 1, $anchorIndent, $chainIndent));
 		}
+	}
+
+	/**
+	 * Where the closing bracket of a call's hugged last argument belongs: in line with the chain,
+	 * so the call closes `])` at the chain's indentation.
+	 *
+	 * A closure opened on the call's own line, as in `when($condition, function () {`, is the
+	 * exception: its body stays one level past the anchor and the call closes `})` at the anchor.
+	 */
+	private function huggedBracketIndent(Tokens $tokens, int $openIndex, int $bracketIndex, string $anchorIndent, string $chainIndent): string
+	{
+		// The token after the parenthesis has to be whitespace: a multi-line string as the first
+		// argument also holds a newline, but the arguments still start on the call's line.
+		$firstToken = $tokens[$openIndex + 1];
+		$argumentsOnOwnLine = $firstToken->isWhitespace() && null !== $this->indentAfterLastNewLine($firstToken->getContent());
+
+		if ($argumentsOnOwnLine || $tokens[$bracketIndex]->isGivenKind(CT::T_ARRAY_SQUARE_BRACE_CLOSE))
+		{
+			return $chainIndent;
+		}
+
+		return $anchorIndent;
 	}
 
 	/**

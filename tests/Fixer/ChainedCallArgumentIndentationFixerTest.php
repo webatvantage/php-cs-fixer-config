@@ -377,12 +377,12 @@ final class ChainedCallArgumentIndentationFixerTest extends TestCase
 				PHP,
 		];
 
-		yield 'hugged call whose arguments start on the call line keeps them there' => [
+		yield 'array opened on the call line closes in line with the chain' => [
 			<<<'PHP'
 				<?php
 				return $this->render('page.tpl', [
-					'a' => 1,
-				])
+						'a' => 1,
+					])
 					->show('#x');
 
 				PHP,
@@ -391,6 +391,66 @@ final class ChainedCallArgumentIndentationFixerTest extends TestCase
 				return $this->render('page.tpl', [
 					'a' => 1,
 				])
+					->show('#x');
+
+				PHP,
+		];
+
+		yield 'array opened on the call line with the parenthesis on its own line' => [
+			<<<'PHP'
+				<?php
+				return $this->render('page.tpl', [
+						'a' => 1,
+					])
+					->show('#x');
+
+				PHP,
+			<<<'PHP'
+				<?php
+				return $this->render('page.tpl', [
+					'a' => 1,
+				],
+				)
+					->show('#x');
+
+				PHP,
+		];
+
+		yield 'closure opened on the call line keeps its body one level deep' => [
+			<<<'PHP'
+				<?php
+				return $this->when($condition, function () {
+					return 1;
+				})
+					->show('#x');
+
+				PHP,
+			<<<'PHP'
+				<?php
+				return $this->when($condition, function () {
+					return 1;
+				})
+					->show('#x');
+
+				PHP,
+		];
+
+		yield 'closure after a multi-line string first argument keeps its body one level deep' => [
+			<<<'PHP'
+				<?php
+				return $this->render('first
+				second', function () {
+					return 1;
+				})
+					->show('#x');
+
+				PHP,
+			<<<'PHP'
+				<?php
+				return $this->render('first
+				second', function () {
+					return 1;
+				})
 					->show('#x');
 
 				PHP,
