@@ -192,6 +192,24 @@ final class RuleSetStabilityTest extends TestCase
 
 				PHP,
 		];
+
+		yield 'hugged call whose arguments start on its own line, already formatted' => [
+			<<<'PHP'
+				<?php
+
+				final class C
+				{
+					public function h()
+					{
+						return $this->render('page.tpl', [
+								'a' => 1,
+							])
+							->withTarget('#panel');
+					}
+				}
+
+				PHP,
+		];
 	}
 
 	/**
