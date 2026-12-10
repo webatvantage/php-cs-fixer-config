@@ -319,8 +319,9 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 	 * Line the closing parenthesis up with the chain and indent the arguments one level past it.
 	 *
 	 * A parenthesis that is pulled up onto the last argument has no line of its own to line up,
-	 * so there the arguments stay one level past the anchor and the call closes at the chain's
-	 * indentation.
+	 * so there the last argument's closing bracket is lined up instead, wherever
+	 * huggedBracketIndent() puts it: usually at the chain's indentation, but at the anchor's for a
+	 * closure opened on the call line.
 	 */
 	private function reindentArguments(Tokens $tokens, int $openIndex, int $closeIndex, string $anchorIndent, string $chainIndent): void
 	{
