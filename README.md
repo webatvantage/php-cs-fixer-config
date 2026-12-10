@@ -55,7 +55,7 @@ Composer format script
 ```json
 {
   "scripts": {
-    "format": "vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.php"
+    "format": "vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.php --allow-unsupported-php-version=yes"
   }
 }
 ```
