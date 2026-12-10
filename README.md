@@ -48,6 +48,11 @@ return Config::default(70400) // 7.4; 80000 = 8.0, 80100 = 8.1, 80200 = 8.2, …
 	->setFinder($finder);
 ```
 
+## Documentation
+
+- [Applied rules](docs/applied-rules.md): every rule `Config::default()` applies, grouped by topic
+- [Custom rules and fixers](docs/custom-rules-and-fixers.md): the package's own fixers, and the rules configured differently from php-cs-fixer's defaults
+
 ## Additional
 
 Composer format script
