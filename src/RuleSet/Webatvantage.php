@@ -80,6 +80,7 @@ final class Webatvantage
 					'spacing' => 'one',
 				],
 				'array_indentation' => true, // Each element of an array must be indented exactly once. Required by Webatvantage/chained_call_argument_indentation, which has nothing to re-indent arrays against otherwise.
+				'method_chaining_indentation' => true, // Method chaining MUST be properly indented. Method chaining with different levels of indentation is not supported.
 				'no_extra_blank_lines' => true, // Removes extra blank lines and/or blank lines following configuration.
 				'multiline_promoted_properties' => [ // Promoted properties must be on separate lines.
 					'minimum_number_of_parameters' => 3, // Minimum number of parameters in the constructor to fix.
