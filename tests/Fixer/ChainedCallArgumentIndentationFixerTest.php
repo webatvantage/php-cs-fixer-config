@@ -456,6 +456,54 @@ final class ChainedCallArgumentIndentationFixerTest extends TestCase
 				PHP,
 		];
 
+		yield 'a line comment after the last block keeps the parenthesis on its own line' => [
+			<<<'PHP'
+				<?php
+				return $this->build(
+						[
+							1,
+						], // keep me
+					)
+					->show();
+
+				PHP,
+			<<<'PHP'
+				<?php
+				return $this->build(
+					[
+						1,
+					], // keep me
+				)
+					->show();
+
+				PHP,
+		];
+
+		yield 'a block comment before the parenthesis keeps it on its own line' => [
+			<<<'PHP'
+				<?php
+				return $this->build(
+						[
+							1,
+						]
+						/* keep me */
+					)
+					->show();
+
+				PHP,
+			<<<'PHP'
+				<?php
+				return $this->build(
+					[
+						1,
+					]
+					/* keep me */
+				)
+					->show();
+
+				PHP,
+		];
+
 		yield 'last argument is a plain value, so the parenthesis keeps its line' => [
 			<<<'PHP'
 				<?php

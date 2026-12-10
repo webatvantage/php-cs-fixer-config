@@ -54,6 +54,9 @@ return $this->view('invoice.show', [
 A closure opened on the call's own line, as in `when($condition, function () {`, keeps its body
 one level past the statement and closes `})` at the statement's indentation.
 
+A comment between the last argument and the closing parenthesis, such as `], // note`, keeps the
+parenthesis on its own line, so the comment is never removed.
+
 The fixer runs after `method_argument_space` and `statement_indentation`, and re-indents heredoc
 bodies together with their closing marker so their string value does not change. It relies on
 `array_indentation`, which is enabled in the rule set, to re-indent array elements.

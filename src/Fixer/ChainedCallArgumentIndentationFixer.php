@@ -157,6 +157,16 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 			return null;
 		}
 
+		// Hugging clears everything between the bracket and the parenthesis, and the meaningful
+		// token lookups above step over comments, so a comment there would be deleted with it.
+		for ($index = $lastIndex + 1; $index < $closeIndex; $index++)
+		{
+			if ($tokens[$index]->isComment())
+			{
+				return null;
+			}
+		}
+
 		// The bracket has to close on its own line. One that trails its own content is already
 		// hugging whatever came before it, and the parenthesis belongs on the next line.
 		if (null === $this->closingLineIndent($tokens, $lastIndex))
