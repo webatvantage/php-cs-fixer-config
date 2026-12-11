@@ -416,12 +416,12 @@ final class ChainedCallArgumentIndentationFixerTest extends TestCase
 				PHP,
 		];
 
-		yield 'closure opened on the call line keeps its body one level deep' => [
+		yield 'closure opened on the call line closes in line with the chain' => [
 			<<<'PHP'
 				<?php
 				return $this->when($condition, function () {
-					return 1;
-				})
+						return 1;
+					})
 					->show('#x');
 
 				PHP,
@@ -435,13 +435,13 @@ final class ChainedCallArgumentIndentationFixerTest extends TestCase
 				PHP,
 		];
 
-		yield 'closure after a multi-line string first argument keeps its body one level deep' => [
+		yield 'closure after a multi-line string first argument leaves the string alone' => [
 			<<<'PHP'
 				<?php
 				return $this->render('first
 				second', function () {
-					return 1;
-				})
+						return 1;
+					})
 					->show('#x');
 
 				PHP,

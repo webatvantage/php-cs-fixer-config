@@ -86,7 +86,7 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 			// Nothing upstream normalises a `->` line nested inside an argument list, so trusting what
 			// is there would let each run build on the last one and drift a level deeper every time.
 			$this->alignChain($tokens, $closeIndex, $chainIndent);
-			$this->reindentArguments($tokens, $index, $closeIndex, $anchorIndent, $chainIndent);
+			$this->reindentArguments($tokens, $index, $closeIndex, $chainIndent);
 			$this->hugLastArgument($tokens, $closeIndex);
 		}
 	}
@@ -329,11 +329,10 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 	 * Line the closing parenthesis up with the chain and indent the arguments one level past it.
 	 *
 	 * A parenthesis that is pulled up onto the last argument has no line of its own to line up,
-	 * so there the last argument's closing bracket is lined up instead, wherever
-	 * huggedBracketIndent() puts it: usually at the chain's indentation, but at the anchor's for a
-	 * closure opened on the call line.
+	 * so there the last argument's closing bracket is lined up with the chain instead, whether that
+	 * argument is an array or a closure and whether it opens on the call line or its own.
 	 */
-	private function reindentArguments(Tokens $tokens, int $openIndex, int $closeIndex, string $anchorIndent, string $chainIndent): void
+	private function reindentArguments(Tokens $tokens, int $openIndex, int $closeIndex, string $chainIndent): void
 	{
 		$closeWhitespace = $tokens[$closeIndex - 1];
 
@@ -359,7 +358,7 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 			// The parenthesis is about to be pulled up onto the last argument, so that argument's
 			// closing bracket is the line that has to land in place.
 			$lastIndex = $huggable[0];
-			$this->shiftLines($tokens, $openIndex, $closeIndex, (string) $this->closingLineIndent($tokens, $lastIndex), $this->huggedBracketIndent($tokens, $openIndex, $lastIndex, $anchorIndent, $chainIndent));
+			$this->shiftLines($tokens, $openIndex, $closeIndex, (string) $this->closingLineIndent($tokens, $lastIndex), $chainIndent);
 
 			return;
 		}
@@ -374,30 +373,8 @@ final class ChainedCallArgumentIndentationFixer extends AbstractFixer implements
 
 		if (null !== $bracketIndent)
 		{
-			$this->shiftLines($tokens, $openIndex, $closeIndex, $bracketIndent, $this->huggedBracketIndent($tokens, $openIndex, $closeIndex - 1, $anchorIndent, $chainIndent));
+			$this->shiftLines($tokens, $openIndex, $closeIndex, $bracketIndent, $chainIndent);
 		}
-	}
-
-	/**
-	 * Where the closing bracket of a call's hugged last argument belongs: in line with the chain,
-	 * so the call closes `])` at the chain's indentation.
-	 *
-	 * A closure opened on the call's own line, as in `when($condition, function () {`, is the
-	 * exception: its body stays one level past the anchor and the call closes `})` at the anchor.
-	 */
-	private function huggedBracketIndent(Tokens $tokens, int $openIndex, int $bracketIndex, string $anchorIndent, string $chainIndent): string
-	{
-		// The token after the parenthesis has to be whitespace: a multi-line string as the first
-		// argument also holds a newline, but the arguments still start on the call's line.
-		$firstToken = $tokens[$openIndex + 1];
-		$argumentsOnOwnLine = $firstToken->isWhitespace() && null !== $this->indentAfterLastNewLine($firstToken->getContent());
-
-		if ($argumentsOnOwnLine || $tokens[$bracketIndex]->isGivenKind(CT::T_ARRAY_SQUARE_BRACE_CLOSE))
-		{
-			return $chainIndent;
-		}
-
-		return $anchorIndent;
 	}
 
 	/**

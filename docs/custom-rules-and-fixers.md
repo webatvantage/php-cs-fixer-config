@@ -35,7 +35,8 @@ return $this->query(
 
 When the last argument is an array, a closure or a nested call that closes on a line of its own,
 the closing parenthesis is pulled up onto it, so the call ends `])` or `})` instead of giving
-the parenthesis a line of its own. The array's closing bracket then lines up with the chain:
+the parenthesis a line of its own. The last argument's closing bracket then lines up with the
+chain, for an array and a closure alike:
 
 ```php
 // Before
@@ -51,8 +52,19 @@ return $this->view('invoice.show', [
 	->withTitle($invoice->number());
 ```
 
-A closure opened on the call's own line, as in `when($condition, function () {`, keeps its body
-one level past the statement and closes `})` at the statement's indentation.
+```php
+// Before
+$this->when($condition, function () {
+	$this->addSelect('Products.Name');
+})
+->addSelect('Products.Price');
+
+// After
+$this->when($condition, function () {
+		$this->addSelect('Products.Name');
+	})
+	->addSelect('Products.Price');
+```
 
 A comment between the last argument and the closing parenthesis, such as `], // note`, keeps the
 parenthesis on its own line, so the comment is never removed.
