@@ -55,15 +55,15 @@ return $this->view('invoice.show', [
 ```php
 // Before
 $this->when($condition, function () {
-	$this->addSelect('Products.Name');
+	$this->addSelect('invoices.number');
 })
-->addSelect('Products.Price');
+->addSelect('invoices.total');
 
 // After
 $this->when($condition, function () {
-		$this->addSelect('Products.Name');
+		$this->addSelect('invoices.number');
 	})
-	->addSelect('Products.Price');
+	->addSelect('invoices.total');
 ```
 
 A comment between the last argument and the closing parenthesis, such as `], // note`, keeps the
